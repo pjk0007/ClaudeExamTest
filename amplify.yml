@@ -1,0 +1,17 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands: []
+  artifacts:
+    baseDirectory: /
+    files:
+      - index.html
+      - data.js
+      - data_mock.js
+      - data_en.js
+      - guide_doc.js
+      - links.js
+      - config.js
+  cache:
+    paths: []
