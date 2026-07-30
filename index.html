@@ -586,9 +586,27 @@ function renderQuizQuestion() {
     ${en ? `<div style="margin-top:10px;text-align:right"><button class="btn ghost small" onclick="toggleQuizLang()">${useEn ? "🇰🇷 한국어로 보기" : "🇺🇸 영어로 보기 (View in English)"}</button></div>` : ""}
   </div>`;
 }
+// 해설 본문의 [A][B][C][D]는 데이터 원본 보기 순서를 가리킨다.
+// 화면 보기는 order로 섞이므로, 섞인 위치에 맞게 해설 속 글자를 다시 매핑한다.
+function remapExplLetters(expl, order) {
+  if (!expl || !order) return expl;
+  const map = {};
+  for (let oi = 0; oi < order.length; oi++) {
+    const newPos = order.indexOf(oi);
+    if (newPos >= 0) map["ABCD"[oi]] = "ABCD"[newPos];
+  }
+  return expl.replace(/\[([A-D])\]/g, (m, L) => "[" + (map[L] || L) + "]");
+}
+// 해설을 읽기 좋게: 글자 재매핑 → HTML 이스케이프 → 오답 해설/각 보기 앞에서 줄바꿈.
+function formatExpl(expl, order) {
+  let s = esc(remapExplLetters(expl, order));
+  s = s.replace(/\s*[—–-]\s*(오답 해설|Incorrect options|Why the others)[:：]?/g, "<br><br>$1:");
+  s = s.replace(/\s*(\[[A-D]\])\s*/g, "<br>$1 ");
+  return s;
+}
 function quizFeedbackHtml(q, t, picked, useEn) {
   const ok = picked === q.correctPos;
-  return `<div class="expl"><b style="color:${ok ? "var(--green)" : "var(--red)"}">${ok ? (useEn ? "⭕ Correct!" : "⭕ 정답!") : (useEn ? "❌ Incorrect" : "❌ 오답")}</b> — ${esc(t.expl)}</div>
+  return `<div class="expl"><b style="color:${ok ? "var(--green)" : "var(--red)"}">${ok ? (useEn ? "⭕ Correct!" : "⭕ 정답!") : (useEn ? "❌ Incorrect" : "❌ 오답")}</b> — ${formatExpl(t.expl, q.order)}</div>
     <div style="margin-top:12px"><button class="btn" onclick="nextQuestion()">${quiz.i + 1 < quiz.items.length ? (useEn ? "Next question →" : "다음 문제 →") : (useEn ? "See results 🏁" : "결과 보기 🏁")}</button></div>`;
 }
 function toggleQuizLang() { quiz.en = !quiz.en; renderQuizQuestion(); }
